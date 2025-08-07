@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Embakasi West Crime Management System</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Chart.js CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/frontend/css/styles.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-shield-alt me-2"></i>
+                Embakasi West Crime Management
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#" data-section="map">
+                            <i class="fas fa-map me-1"></i>Map View
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" data-section="dashboard">
+                            <i class="fas fa-chart-bar me-1"></i>Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" data-section="reports">
+                            <i class="fas fa-file-alt me-1"></i>Reports
+                        </a>
+                    </li>
+                    <li class="nav-item admin-only" style="display: none;">
+                        <a class="nav-link" href="#" data-section="admin">
+                            <i class="fas fa-cog me-1"></i>Admin
+                        </a>
+                    </li>
+                </ul>
+                
+                <ul class="navbar-nav">
+                    <li class="nav-item" id="auth-section">
+                        <button class="btn btn-outline-light me-2" id="login-btn">
+                            <i class="fas fa-sign-in-alt me-1"></i>Login
+                        </button>
+                        <button class="btn btn-outline-light" id="register-btn">
+                            <i class="fas fa-user-plus me-1"></i>Register
+                        </button>
+                    </li>
+                    <li class="nav-item dropdown" id="user-menu" style="display: none;">
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user me-1"></i>
+                            <span id="username-display"></span>
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#" id="profile-btn">
+                                <i class="fas fa-user-edit me-2"></i>Profile
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="#" id="logout-btn">
+                                <i class="fas fa-sign-out-alt me-2"></i>Logout
+                            </a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container-fluid p-0">
+        <!-- Map Section -->
+        <section id="map-section" class="content-section active">
+            <div class="row g-0">
+                <!-- Control Panel -->
+                <div class="col-lg-3 bg-light border-end">
+                    <div class="p-3">
+                        <h5 class="mb-3"><i class="fas fa-filter me-2"></i>Filters & Controls</h5>
+                        
+                        <!-- Date Range Filter -->
+                        <div class="mb-3">
+                            <label class="form-label">Date Range</label>
+                            <div class="row">
+                                <div class="col-6">
+                                    <input type="date" class="form-control form-control-sm" id="start-date">
+                                </div>
+                                <div class="col-6">
+                                    <input type="date" class="form-control form-control-sm" id="end-date">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Crime Type Filter -->
+                        <div class="mb-3">
+                            <label class="form-label">Crime Type</label>
+                            <select class="form-select form-select-sm" id="crime-type-filter">
+                                <option value="">All Crime Types</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Ward Filter -->
+                        <div class="mb-3">
+                            <label class="form-label">Ward</label>
+                            <select class="form-select form-select-sm" id="ward-filter">
+                                <option value="">All Wards</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Severity Filter -->
+                        <div class="mb-3">
+                            <label class="form-label">Severity Level</label>
+                            <select class="form-select form-select-sm" id="severity-filter">
+                                <option value="">All Levels</option>
+                                <option value="1">Low (1)</option>
+                                <option value="2">Minor (2)</option>
+                                <option value="3">Moderate (3)</option>
+                                <option value="4">High (4)</option>
+                                <option value="5">Critical (5)</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Map Controls -->
+                        <hr>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-primary btn-sm" id="apply-filters">
+                                <i class="fas fa-search me-1"></i>Apply Filters
+                            </button>
+                            <button class="btn btn-secondary btn-sm" id="clear-filters">
+                                <i class="fas fa-times me-1"></i>Clear Filters
+                            </button>
+                            <button class="btn btn-info btn-sm" id="toggle-hotspots">
+                                <i class="fas fa-fire me-1"></i>Toggle Hotspots
+                            </button>
+                            <button class="btn btn-success btn-sm auth-required" id="add-incident" disabled>
+                                <i class="fas fa-plus me-1"></i>Report Incident
+                            </button>
+                        </div>
+                        
+                        <!-- Legend -->
+                        <hr>
+                        <h6><i class="fas fa-info-circle me-2"></i>Legend</h6>
+                        <div id="map-legend" class="small">
+                            <!-- Legend items will be populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Map Container -->
+                <div class="col-lg-9">
+                    <div id="map" style="height: calc(100vh - 56px);"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dashboard Section -->
+        <section id="dashboard-section" class="content-section">
+            <div class="container-fluid p-4">
+                <div class="row mb-4">
+                    <div class="col">
+                        <h2><i class="fas fa-chart-bar me-2"></i>Crime Analytics Dashboard</h2>
+                        <p class="text-muted">Overview of crime incidents in Embakasi West Constituency</p>
+                    </div>
+                    <div class="col-auto">
+                        <div class="btn-group" role="group">
+                            <button class="btn btn-outline-primary active" data-period="30">30 Days</button>
+                            <button class="btn btn-outline-primary" data-period="90">90 Days</button>
+                            <button class="btn btn-outline-primary" data-period="365">1 Year</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Summary Cards -->
+                <div class="row mb-4">
+                    <div class="col-lg-3 col-md-6 mb-3">
+                        <div class="card bg-primary text-white">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h6 class="card-title">Total Incidents</h6>
+                                        <h3 class="mb-0" id="total-incidents">0</h3>
+                                    </div>
+                                    <div class="align-self-center">
+                                        <i class="fas fa-exclamation-triangle fa-2x opacity-75"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-6 mb-3">
+                        <div class="card bg-success text-white">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h6 class="card-title">Solved Cases</h6>
+                                        <h3 class="mb-0" id="solved-cases">0</h3>
+                                    </div>
+                                    <div class="align-self-center">
+                                        <i class="fas fa-check-circle fa-2x opacity-75"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-6 mb-3">
+                        <div class="card bg-warning text-white">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h6 class="card-title">Under Investigation</h6>
+                                        <h3 class="mb-0" id="investigating-cases">0</h3>
+                                    </div>
+                                    <div class="align-self-center">
+                                        <i class="fas fa-search fa-2x opacity-75"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-6 mb-3">
+                        <div class="card bg-info text-white">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h6 class="card-title">Recent (30 days)</h6>
+                                        <h3 class="mb-0" id="recent-incidents">0</h3>
+                                    </div>
+                                    <div class="align-self-center">
+                                        <i class="fas fa-clock fa-2x opacity-75"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Charts Row -->
+                <div class="row mb-4">
+                    <div class="col-lg-8 mb-3">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0"><i class="fas fa-chart-line me-2"></i>Crime Trend Over Time</h6>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="crime-trend-chart" height="80"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4 mb-3">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Crime Types Distribution</h6>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="crime-types-chart" height="160"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Ward Analysis and Severity -->
+                <div class="row mb-4">
+                    <div class="col-lg-6 mb-3">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0"><i class="fas fa-map-marked-alt me-2"></i>Most Affected Wards</h6>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="wards-chart" height="120"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6 mb-3">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0"><i class="fas fa-thermometer-half me-2"></i>Severity Distribution</h6>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="severity-chart" height="120"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Reports Section -->
+        <section id="reports-section" class="content-section">
+            <div class="container-fluid p-4">
+                <div class="row mb-4">
+                    <div class="col">
+                        <h2><i class="fas fa-file-alt me-2"></i>Crime Reports</h2>
+                        <p class="text-muted">View and manage crime incident reports</p>
+                    </div>
+                </div>
+                
+                <!-- Reports Table -->
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0">Crime Incidents</h6>
+                        <button class="btn btn-primary btn-sm auth-required" id="add-report-btn" disabled>
+                            <i class="fas fa-plus me-1"></i>New Report
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped" id="reports-table">
+                                <thead>
+                                    <tr>
+                                        <th>Incident #</th>
+                                        <th>Type</th>
+                                        <th>Location</th>
+                                        <th>Date</th>
+                                        <th>Severity</th>
+                                        <th>Status</th>
+                                        <th>Ward</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="reports-tbody">
+                                    <!-- Reports will be populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- Pagination -->
+                        <nav aria-label="Reports pagination">
+                            <ul class="pagination justify-content-center" id="reports-pagination">
+                                <!-- Pagination will be populated dynamically -->
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Admin Section -->
+        <section id="admin-section" class="content-section">
+            <div class="container-fluid p-4">
+                <div class="row mb-4">
+                    <div class="col">
+                        <h2><i class="fas fa-cog me-2"></i>Administration</h2>
+                        <p class="text-muted">System administration and user management</p>
+                    </div>
+                </div>
+                
+                <!-- Admin content will be populated dynamically -->
+                <div id="admin-content">
+                    <div class="text-center py-5">
+                        <i class="fas fa-lock fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">Admin access required</h5>
+                        <p class="text-muted">Please log in with administrator privileges to access this section.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Modals -->
+    <!-- Login Modal -->
+    <div class="modal fade" id="loginModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Login</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="login-form">
+                        <div class="mb-3">
+                            <label for="login-username" class="form-label">Username or Email</label>
+                            <input type="text" class="form-control" id="login-username" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="login-password" class="form-label">Password</label>
+                            <input type="password" class="form-control" id="login-password" required>
+                        </div>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">Login</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Register Modal -->
+    <div class="modal fade" id="registerModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Register</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="register-form">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="register-firstName" class="form-label">First Name</label>
+                                <input type="text" class="form-control" id="register-firstName" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="register-lastName" class="form-label">Last Name</label>
+                                <input type="text" class="form-control" id="register-lastName" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="register-username" class="form-label">Username</label>
+                            <input type="text" class="form-control" id="register-username" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="register-email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="register-email" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="register-phone" class="form-label">Phone Number</label>
+                            <input type="tel" class="form-control" id="register-phone">
+                        </div>
+                        <div class="mb-3">
+                            <label for="register-password" class="form-label">Password</label>
+                            <input type="password" class="form-control" id="register-password" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="register-confirmPassword" class="form-label">Confirm Password</label>
+                            <input type="password" class="form-control" id="register-confirmPassword" required>
+                        </div>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">Register</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Incident Form Modal -->
+    <div class="modal fade" id="incidentModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="incident-modal-title">Report Crime Incident</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="incident-form">
+                        <input type="hidden" id="incident-id">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="incident-crimeType" class="form-label">Crime Type *</label>
+                                <select class="form-select" id="incident-crimeType" required>
+                                    <option value="">Select Crime Type</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="incident-date" class="form-label">Incident Date *</label>
+                                <input type="datetime-local" class="form-control" id="incident-date" required>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="incident-latitude" class="form-label">Latitude *</label>
+                                <input type="number" step="any" class="form-control" id="incident-latitude" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="incident-longitude" class="form-label">Longitude *</label>
+                                <input type="number" step="any" class="form-control" id="incident-longitude" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="incident-location" class="form-label">Location Name</label>
+                            <input type="text" class="form-control" id="incident-location" placeholder="e.g., Umoja Shopping Center">
+                        </div>
+                        <div class="mb-3">
+                            <label for="incident-address" class="form-label">Address</label>
+                            <input type="text" class="form-control" id="incident-address" placeholder="Detailed address">
+                        </div>
+                        <div class="mb-3">
+                            <label for="incident-description" class="form-label">Description *</label>
+                            <textarea class="form-control" id="incident-description" rows="3" required placeholder="Describe what happened..."></textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="incident-severity" class="form-label">Severity Level</label>
+                                <select class="form-select" id="incident-severity">
+                                    <option value="1">Low (1)</option>
+                                    <option value="2">Minor (2)</option>
+                                    <option value="3" selected>Moderate (3)</option>
+                                    <option value="4">High (4)</option>
+                                    <option value="5">Critical (5)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="incident-ward" class="form-label">Ward</label>
+                                <select class="form-select" id="incident-ward">
+                                    <option value="">Auto-detect from coordinates</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="incident-notes" class="form-label">Additional Notes</label>
+                            <textarea class="form-control" id="incident-notes" rows="2" placeholder="Any additional information..."></textarea>
+                        </div>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">Submit Report</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Spinner -->
+    <div class="position-fixed top-50 start-50 translate-middle" id="loading-spinner" style="display: none; z-index: 9999;">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+
+    <!-- JavaScript Libraries -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.min.js"></script>
+    
+    <!-- Custom JavaScript -->
+    <script src="/frontend/js/config.js"></script>
+    <script src="/frontend/js/auth.js"></script>
+    <script src="/frontend/js/api.js"></script>
+    <script src="/frontend/js/map.js"></script>
+    <script src="/frontend/js/dashboard.js"></script>
+    <script src="/frontend/js/reports.js"></script>
+    <script src="/frontend/js/app.js"></script>
+</body>
+</html>
